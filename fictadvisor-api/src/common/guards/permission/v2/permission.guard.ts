@@ -8,18 +8,16 @@ import { PermissionService } from '../../../../modules/permission/v2/permission.
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
-
-  private request: Request;
-
+  // Stateless on purpose: Nest shares one guard instance between all concurrent requests.
   constructor (
     private permissionService: PermissionService,
     private reflector: Reflector,
   ) {}
 
   async canActivate (context: ExecutionContext) {
-    this.request = context.switchToHttp().getRequest<Request>();
-    const user: User = this.request.user as User;
-    const permissions = this.getPermissions(context);
+    const request = context.switchToHttp().getRequest<Request>();
+    const user: User = request.user as User;
+    const permissions = this.getPermissions(context, request);
 
     for (const permission of permissions) {
       if (user == null) {
@@ -32,21 +30,21 @@ export class PermissionGuard implements CanActivate {
     throw new NoPermissionException();
   }
 
-  getPermissions (context: ExecutionContext): string[] {
+  getPermissions (context: ExecutionContext, request: Request): string[] {
     const permissions = this.reflector.get('permissions', context.getHandler());
-    return permissions.map((permission) => this.getPermission(permission));
+    return permissions.map((permission) => this.getPermission(permission, request));
   }
 
-  getPermission (permission: string): string {
+  getPermission (permission: string, request: Request): string {
     return permission
       .split('.')
-      .map((part) => this.getPart(part))
+      .map((part) => this.getPart(part, request))
       .join('.');
   }
 
-  getPart (part: string): string {
+  getPart (part: string, request: Request): string {
     if (part.startsWith('$')) {
-      const newPart = RequestUtil.get(this.request, part.slice(1));
+      const newPart = RequestUtil.get(request, part.slice(1));
       if (!newPart) {
         throw new NoPermissionException();
       }

@@ -9,10 +9,7 @@ describe('PermissionGuard $groupId resolution (Express 5)', () => {
   const guard = new PermissionGuard({} as any, {} as any) as any;
   const PERM = 'groups.$groupId.questions.get';
 
-  const resolve = (req: any) => {
-    guard.request = req;
-    return guard.getPermission(PERM);
-  };
+  const resolve = (req: any) => guard.getPermission(PERM, req);
 
   it('pre-fix: groupId only on req.query is lost → throws NoPermissionException', () => {
     // Simulates Express 5 dropping the guard's req.query mutation.
