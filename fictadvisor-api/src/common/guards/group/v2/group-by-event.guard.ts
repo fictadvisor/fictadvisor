@@ -23,7 +23,8 @@ export class GroupByEventGuard implements CanActivate {
     if (!group) throw new DataNotFoundException();
     // Express 5's req.query is a getter that returns a fresh parsed object on
     // each access, so mutating it doesn't persist to the PermissionGuard. Write
-    // to req.params (a stable object) — RequestUtil.get reads query ?? params ?? body.
+    // to req.params (a stable object). RequestUtil.get rejects a request whose
+    // query or body names a different groupId, so it cannot override this one.
     request.params.groupId = group.id;
     return true;
   }
