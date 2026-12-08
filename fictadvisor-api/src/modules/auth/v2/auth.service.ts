@@ -13,7 +13,7 @@ import {
   UserDTO,
   RegisterTelegramDTO,
 } from '@fictadvisor/utils/requests';
-import { createHash, createHmac } from 'crypto';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { State, User, RoleName, Prisma } from '@prisma-client/fictadvisor';
 import { JwtPayload } from './types/jwt.payload';
@@ -47,6 +47,9 @@ export const HOUR = ONE_MINUTE * 60;
  * age, a password reset link from years ago still reset the password.
  */
 export const TOKEN_TTL = HOUR;
+// Telegram login widget data carries auth_date (Unix seconds). Without a limit a captured
+// payload logs in for ever; Telegram's docs suggest rejecting anything older than a day.
+export const TELEGRAM_LOGIN_TTL = 24 * HOUR;
 export const AVATARS = [
   'https://i.imgur.com/0ySPaF0.jpeg',
   'https://i.imgur.com/K58n0UQ.jpeg',
@@ -138,7 +141,8 @@ export class AuthService {
       const signature = createHmac('sha256', secretKey)
         .update(str).digest('hex');
 
-      return hash === signature;
+      return typeof hash === 'string' && hash.length === signature.length &&
+        timingSafeEqual(Buffer.from(hash), Buffer.from(signature));
     } catch (e) {
       return false;
     }
@@ -208,6 +212,12 @@ export class AuthService {
     return this.getTokens(user);
   }
 
+  isTelegramAuthFresh ({ auth_date: authDate }: TelegramDTO): boolean {
+    const age = Date.now() - Number(authDate) * 1000;
+    // A little slack for clock skew the other way.
+    return Number.isFinite(age) && age < TELEGRAM_LOGIN_TTL && age > -5 * ONE_MINUTE;
+  }
+
   async refresh (user: User): Promise<object | null> {
     const payload = this.createPayload(user);
     return this.getAccessToken(payload);
@@ -231,7 +241,7 @@ export class AuthService {
   }
 
   async loginTelegram (telegram: TelegramDTO): Promise<TokensDTO> {
-    if (!telegram || !this.isExchangeValid(telegram)) {
+    if (!telegram || !this.isExchangeValid(telegram) || !this.isTelegramAuthFresh(telegram)) {
       throw new InvalidTelegramCredentialsException();
     }
     const user = await this.userRepository.findOne({
