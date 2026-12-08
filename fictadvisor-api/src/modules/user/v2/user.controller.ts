@@ -19,7 +19,7 @@ import { ApiEndpoint } from '../../../common/decorators/api-endpoint.decorator';
 import { TelegramGuard } from '../../../common/guards/telegram/telegram.guard';
 import { UserByIdPipe } from '../../../common/pipes/user-by-id.pipe';
 import { ContactByUserIdPipe } from '../../../common/pipes/contact-by-user-id.pipe';
-import { AvatarValidationPipe } from '../../../common/pipes/avatar-validation.pipe';
+import { AVATAR_UPLOAD_OPTIONS, AvatarValidationPipe } from '../../../common/pipes/avatar-validation.pipe';
 import { GroupByIdPipe } from '../../../common/pipes/group-by-id.pipe';
 import { ApprovedStudentPipe } from '../../../common/pipes/approved-student.pipe';
 import { SelectiveDisciplinesPipe } from '../../../common/pipes/selective-disciplines.pipe';
@@ -305,7 +305,7 @@ export class UserController {
     documentation: UserDocumentation.UPLOAD_AVATAR,
     permissions: PERMISSION.USERS_$USERID_UPDATE,
   })
-  @UseInterceptors(FileInterceptor('avatar'))
+  @UseInterceptors(FileInterceptor('avatar', AVATAR_UPLOAD_OPTIONS))
   @Patch('/:userId/avatar')
   async uploadAvatar (
     @Param('userId', UserByIdPipe) userId: string,
