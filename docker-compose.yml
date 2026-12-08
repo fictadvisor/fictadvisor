@@ -94,6 +94,10 @@ services:
   postgres-db-dev:
     image: postgres:15
     container_name: postgres-db-dev
+    restart: unless-stopped
+    labels:
+      # See postgres-db: watchtower must never restart Postgres.
+      com.centurylinklabs.watchtower.enable: "false"
     volumes:
       - ~/deployment/development/postgres-db/data:/var/lib/postgresql/data
     ports:
@@ -106,6 +110,14 @@ services:
   postgres-db:
     image: postgres:15
     container_name: postgres-db
+    restart: unless-stopped
+    labels:
+      # Watchtower runs without --label-enable, so it recreates EVERY container whose tag
+      # moves, and postgres:15 is re-published on Docker Hub every few weeks. That fits the
+      # prod outages exactly: "the database system is shutting down", then "Can't reach
+      # database server at postgres-db" for a minute, then "is starting up" (2026-10-21,
+      # 10-22, 11-07, 11-15, 11-22, 11-24). Postgres is upgraded by hand, not by watchtower.
+      com.centurylinklabs.watchtower.enable: "false"
     volumes:
       - ~/postgres/data:/var/lib/postgresql/data
     ports:
