@@ -91,7 +91,10 @@ export class PollService {
     }),
   };
 
-  private getSortedQuestions ({ sort, order }: Omit<SortDTO, 'sort'> & { sort: string}): Sort {
+  private getSortedQuestions ({
+    sort,
+    order,
+  }: Omit<SortDTO, 'sort'> & { sort: string }): Sort {
     if (!order) order = OrderQAParam.ASC;
     const orderBy = [{ [sort]: order }];
     return { orderBy };
@@ -240,6 +243,9 @@ export class PollService {
             },
           },
         },
+        {
+          createdAt: 'desc',
+        },
       ],
       [CommentsSortOrder.OLDEST]: [
         {
@@ -255,6 +261,9 @@ export class PollService {
               semester: 'asc',
             },
           },
+        },
+        {
+          createdAt: 'asc',
         },
       ],
     };
