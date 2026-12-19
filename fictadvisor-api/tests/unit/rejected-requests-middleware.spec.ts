@@ -1,4 +1,11 @@
-import { Body, Controller, Get, INestApplication, NotFoundException, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  INestApplication,
+  NotFoundException,
+  Post,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Logger } from '@nestjs/common';
 import request from 'supertest';
@@ -33,9 +40,11 @@ describe('rejectedRequestsMiddleware', () => {
 
   const rejected = async (status: string, method: string) => {
     const metric = await metrics.httpRejectedRequestsTotal.get();
-    return metric.values.find(
-      (v) => v.labels.status_code === status && v.labels.method === method,
-    )?.value ?? 0;
+    return (
+      metric.values.find(
+        (v) => v.labels.status_code === status && v.labels.method === method,
+      )?.value ?? 0
+    );
   };
 
   beforeAll(async () => {
@@ -53,7 +62,9 @@ describe('rejectedRequestsMiddleware', () => {
 
   beforeEach(() => {
     metrics.httpRejectedRequestsTotal.reset();
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    warn = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -97,7 +108,9 @@ describe('rejectedRequestsMiddleware', () => {
     await request(app.getHttpServer()).get('/ok').expect(200);
     await request(app.getHttpServer()).get('/missing-thing').expect(404);
 
-    expect((await metrics.httpRejectedRequestsTotal.get()).values).toHaveLength(0);
+    expect((await metrics.httpRejectedRequestsTotal.get()).values).toHaveLength(
+      0,
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 });

@@ -26,16 +26,24 @@ export function rejectedRequestsMiddleware (metrics: MetricsService) {
       if (req.route || res.statusCode < 400) return;
 
       const status = String(res.statusCode);
-      metrics.httpRejectedRequestsTotal.inc({ method: req.method, status_code: status });
+      metrics.httpRejectedRequestsTotal.inc({
+        method: req.method,
+        status_code: status,
+      });
 
       // Path only: a query string can carry tokens.
-      const path = (req.originalUrl ?? req.url ?? '').split('?')[0].slice(0, MAX_LOGGED_PATH);
-      const userAgent = String(req.headers['user-agent'] ?? '-').slice(0, MAX_LOGGED_USER_AGENT);
+      const path = (req.originalUrl ?? req.url ?? '')
+        .split('?')[0]
+        .slice(0, MAX_LOGGED_PATH);
+      const userAgent = String(req.headers['user-agent'] ?? '-').slice(
+        0,
+        MAX_LOGGED_USER_AGENT,
+      );
       const bodyBytes = req.headers['content-length'] ?? '-';
 
       logger.warn(
         `${status} ${req.method} ${path} ip=${clientIp(req) ?? '-'} ` +
-        `body=${bodyBytes} ua="${userAgent}"`,
+          `body=${bodyBytes} ua="${userAgent}"`,
       );
     });
     next();
