@@ -228,30 +228,28 @@ export class DisciplineTeacherService {
 
   async getPollTimeBorders () {
     const { year, semester, isFinished } = await this.dateService.getCurrentSemester();
-    let startPollName: string, endPollName: string;
-    if (isFinished) {
-      startPollName = `START_POLL_${year}_${semester}`;
-      endPollName = `END_POLL_${year}_${semester}`;
-    } else {
-      const previous = this.dateService.getPreviousSemester(semester, year);
-      startPollName = `START_POLL_${previous.year}_${previous.semester}`;
-      endPollName = `END_POLL_${previous.year}_${previous.semester}`;
-    }
-    const startPoll = await this.dateService.getDateVar(startPollName);
-    const endPoll = await this.dateService.getDateVar(endPollName);
+    const period = isFinished
+      ? { year, semester }
+      : this.dateService.getPreviousSemester(semester, year);
+    const { start, end } = DateService.getPollDateNames(period);
+
     return {
-      startPoll,
-      endPoll,
+      startPoll: await this.dateService.findDateVar(start),
+      endPoll: await this.dateService.findDateVar(end),
     };
   }
 
   async checkSendingTime () {
-    const dateBorders = await this.getPollTimeBorders();
-    const openingPollTime = dateBorders.startPoll.getTime();
-    const closingPollTime = dateBorders.endPoll.getTime();
+    const { startPoll, endPoll } = await this.getPollTimeBorders();
+    // A semester has no borders until an admin sets them (and they can be
+    // deleted), which means its poll is not open rather than a server error.
+    if (!startPoll || !endPoll) {
+      throw new WrongTimeException();
+    }
+
     const currentTime = new Date().getTime();
 
-    if (currentTime > closingPollTime || currentTime < openingPollTime) {
+    if (currentTime > endPoll.getTime() || currentTime < startPoll.getTime()) {
       throw new WrongTimeException();
     }
   }
