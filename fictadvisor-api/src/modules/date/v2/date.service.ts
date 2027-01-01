@@ -278,13 +278,14 @@ export class DateService {
     if (from.getTime() >= to.getTime()) throw new InvalidDateException();
   }
 
-  async getDateVar (name: string): Promise<Date> {
-    const { date } = (await this.prisma.dateVar.findFirst({
+  /** Returns null when the variable is not set. */
+  async findDateVar (name: string): Promise<Date | null> {
+    const dateVar = await this.prisma.dateVar.findFirst({
       where: {
         name,
       },
-    }))!;
-    return date;
+    });
+    return dateVar?.date ?? null;
   }
 
   async getCurrentDay (): Promise<CurrentDay> {
